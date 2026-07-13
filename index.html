@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>לוח דירות להשכרה</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 11.5L12 4l9 7.5' fill='none' stroke='%23B8823D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10' fill='none' stroke='%23B8823D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 21v-6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v6' fill='none' stroke='%23B8823D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Heebo:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root{
+    --ink:#16233A;
+    --paper:#F5F1E6;
+    --blueprint:#132A47;
+    --blueprint-line:rgba(255,255,255,0.08);
+    --copper:#B8823D;
+    --copper-dark:#8F6528;
+    --sage:#5C7A5E;
+    --sage-bg:#E4EBE2;
+    --brick:#A8462F;
+    --brick-bg:#F3E2DC;
+    --muted:#6B7688;
+    --card-shadow: 0 1px 0 rgba(19,42,71,0.06), 0 8px 24px rgba(19,42,71,0.08);
+    --radius: 4px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--blueprint);
+    background-image:
+      linear-gradient(var(--blueprint-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    font-family:'Heebo', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{font-family:'Rubik', sans-serif;}
+
+  header{
+    position:sticky; top:0; z-index:20;
+    background:var(--blueprint);
+    border-bottom:1px solid var(--blueprint-line);
+    padding:16px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; color:#F5F1E6;}
+  .brand svg{flex-shrink:0;}
+  .brand-text{font-family:'Rubik'; font-weight:800; font-size:1.25rem; letter-spacing:.2px;}
+  .brand-sub{font-size:.72rem; color:#9FB0C6; font-weight:400; margin-top:2px;}
+  .btn{
+    font-family:'Heebo'; font-weight:600; font-size:.92rem;
+    border:none; border-radius:var(--radius); cursor:pointer;
+    padding:11px 20px; display:inline-flex; align-items:center; gap:8px;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-copper{background:var(--copper); color:#1A1204;}
+  .btn-copper:hover{background:var(--copper-dark);}
+  .btn-ghost{background:transparent; color:#F5F1E6; border:1px solid var(--blueprint-line);}
+  .btn-ghost:hover{border-color:#9FB0C6;}
+
+  .hero{
+    max-width:1120px; margin:0 auto; padding:48px 24px 8px;
+    color:#F5F1E6;
+  }
+  .hero .eyebrow{
+    color:var(--copper); font-size:.78rem; letter-spacing:2px; font-weight:600;
+    text-transform:uppercase;
+  }
+  .hero h1{font-size:2.2rem; margin:8px 0 6px; font-weight:800;}
+  .hero p{color:#B9C5D6; font-size:1rem; max-width:560px; line-height:1.6; margin:0;}
+
+  .filters{
+    max-width:1120px; margin:28px auto 0; padding:0 24px;
+    display:flex; gap:10px; flex-wrap:wrap;
+  }
+  .filters input, .filters select{
+    font-family:'Heebo'; font-size:.9rem; padding:10px 14px;
+    border-radius:var(--radius); border:1px solid var(--blueprint-line);
+    background:#0F2036; color:#F5F1E6; min-width:160px;
+  }
+  .filters input::placeholder{color:#7C8CA3;}
+
+  main{max-width:1120px; margin:0 auto; padding:24px 24px 80px;}
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr));
+    gap:20px; margin-top:20px;
+  }
+  .empty{
+    color:#B9C5D6; text-align:center; padding:60px 20px; font-size:.95rem;
+  }
+  .empty svg{opacity:.5; margin-bottom:12px;}
+
+  .card{
+    background:var(--paper); border-radius:var(--radius);
+    box-shadow:var(--card-shadow);
+    position:relative; overflow:hidden;
+    display:flex; flex-direction:column;
+    border:1px solid rgba(19,42,71,0.08);
+  }
+  .card-img-placeholder{
+    width:100%; aspect-ratio:4/3; background:#DDD6C4;
+    display:flex; align-items:center; justify-content:center; color:#A79A78;
+  }
+  .card-gallery{position:relative; width:100%; aspect-ratio:4/3; background:#DDD6C4; overflow:hidden;}
+  .gallery-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none;}
+  .gallery-img.active{display:block;}
+  .gallery-nav{
+    position:absolute; top:50%; transform:translateY(-50%); z-index:2;
+    background:rgba(19,42,71,0.55); color:#fff; border:none; width:26px; height:26px;
+    border-radius:50%; cursor:pointer; font-size:14px; line-height:1;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .gallery-nav.prev{left:8px;}
+  .gallery-nav.next{right:8px;}
+  .gallery-dots{position:absolute; bottom:8px; left:0; right:0; display:flex; justify-content:center; gap:4px; z-index:2;}
+  .gallery-dots .dot{width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.55);}
+  .gallery-dots .dot.active{background:#fff;}
+
+  .card-body{padding:16px 16px 14px; display:flex; flex-direction:column; gap:8px; flex:1;}
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .card-title{font-family:'Rubik'; font-weight:700; font-size:1.02rem; margin:0; line-height:1.3;}
+  .stamp{
+    font-size:.72rem; font-weight:700; padding:4px 9px; border-radius:100px;
+    white-space:nowrap; border:1px dashed;
+  }
+  .stamp-free{background:var(--sage-bg); color:var(--sage); border-color:var(--sage);}
+  .stamp-paid{background:#EFE3CE; color:var(--copper-dark); border-color:var(--copper);}
+  .stamp-unspec{background:#EAE7DE; color:var(--muted); border-color:#B7AF9C;}
+  .card-loc{display:flex; align-items:center; gap:6px; font-size:.82rem; color:var(--muted);}
+  .card-desc{font-size:.87rem; color:#3B475C; line-height:1.55; margin:0; flex:1;}
+  .card-contact{
+    border-top:1px dashed rgba(19,42,71,0.18); padding-top:10px; margin-top:4px;
+    display:flex; flex-direction:column; gap:6px; font-size:.82rem;
+  }
+  .card-contact-row{display:flex; align-items:center; gap:6px; color:var(--ink);}
+  .card-footer{display:flex; gap:8px; padding:0 16px 16px;}
+  .btn-delete{
+    background:var(--brick-bg); color:var(--brick); width:100%; justify-content:center;
+    font-size:.82rem; padding:9px 12px;
+  }
+  .btn-delete:hover{background:#EBCFC4;}
+  .card-date{font-size:.7rem; color:#9C927B; margin-top:-2px;}
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(9,17,29,0.72);
+    display:none; align-items:flex-start; justify-content:center;
+    padding:40px 16px; overflow-y:auto; z-index:50;
+  }
+  .overlay.open{display:flex;}
+  .modal{
+    background:var(--paper); border-radius:6px; max-width:560px; width:100%;
+    padding:28px; position:relative; box-shadow:0 20px 60px rgba(0,0,0,0.4);
+  }
+  .modal h2{font-size:1.3rem; margin:0 0 4px;}
+  .modal .modal-sub{color:var(--muted); font-size:.85rem; margin:0 0 20px;}
+  .modal-close{
+    position:absolute; top:18px; left:18px; background:none; border:none; cursor:pointer;
+    color:var(--muted); padding:4px;
+  }
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block; font-size:.82rem; font-weight:600; margin-bottom:6px; color:var(--ink);
+  }
+  .field-hint{font-size:.75rem; color:var(--muted); margin-top:-2px; margin-bottom:0; line-height:1.5;}
+  .field input[type=text], .field input[type=tel], .field input[type=email], .field textarea, .field select{
+    width:100%; font-family:'Heebo'; font-size:.92rem; padding:10px 12px;
+    border-radius:var(--radius); border:1px solid #C9C1AC; background:#FFFDF8;
+  }
+  .field textarea{resize:vertical; min-height:70px;}
+  .field-row{display:flex; gap:12px;}
+  .field-row .field{flex:1;}
+  .price-options{display:flex; gap:8px; margin-bottom:10px;}
+  .price-opt{
+    flex:1; text-align:center; padding:9px 6px; border-radius:var(--radius);
+    border:1px solid #C9C1AC; cursor:pointer; font-size:.85rem; font-weight:600; color:var(--muted);
+  }
+  .price-opt.active{border-color:var(--copper); color:var(--copper-dark); background:#F2E7D2;}
+
+  /* ===== Image link rows ===== */
+  .image-link-row{display:flex; align-items:flex-start; gap:10px; margin-bottom:10px;}
+  .image-link-thumb{
+    width:56px; height:56px; border-radius:var(--radius); flex-shrink:0;
+    background:#EAE4D4; border:1px solid #C9C1AC;
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .image-link-thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+  .image-link-thumb.invalid{border-color:var(--brick); background:var(--brick-bg);}
+  .image-link-thumb.checking{border-style:dashed;}
+  .image-link-spinner{
+    width:16px; height:16px; border-radius:50%;
+    border:2px solid #C9C1AC; border-top-color:var(--copper);
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .image-link-main{flex:1; min-width:0;}
+  .image-link-error{font-size:.74rem; color:var(--brick); margin-top:5px; line-height:1.45;}
+  .image-link-remove{
+    background:none; border:none; cursor:pointer; color:var(--muted);
+    padding:6px; flex-shrink:0; margin-top:2px; border-radius:var(--radius);
+  }
+  .image-link-remove:hover{color:var(--brick);}
+  #addImageLinkBtn{
+    margin-top:2px; color:var(--muted); border-color:#C9C1AC;
+    padding:8px 14px; font-size:.82rem;
+  }
+
+  .form-msg{font-size:.83rem; padding:10px 12px; border-radius:var(--radius); margin-bottom:14px; display:none;}
+  .form-msg.error{display:block; background:var(--brick-bg); color:var(--brick);}
+  .form-msg.success{display:block; background:var(--sage-bg); color:var(--sage);}
+  .modal-actions{display:flex; gap:10px; margin-top:6px;}
+  .modal-actions .btn{flex:1; justify-content:center;}
+  .note{font-size:.75rem; color:var(--muted); margin-top:14px; line-height:1.5;}
+
+  .toast{
+    position:fixed; bottom:24px; right:24px; background:var(--ink); color:#F5F1E6;
+    padding:12px 18px; border-radius:var(--radius); font-size:.87rem;
+    box-shadow:0 8px 24px rgba(0,0,0,0.3); z-index:60; opacity:0; transform:translateY(10px);
+    transition:opacity .2s, transform .2s; pointer-events:none; max-width:320px;
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+
+  @media (max-width:600px){
+    .hero h1{font-size:1.6rem;}
+    header{padding:14px 16px;}
+    .filters, main{padding-left:16px; padding-right:16px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+      <path d="M3 11.5L12 4l9 7.5" stroke="#B8823D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10" stroke="#B8823D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M10 21v-6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v6" stroke="#B8823D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <div class="brand-text">לוח דירות</div>
+      <div class="brand-sub">לוח דירות להשכרה</div>
+    </div>
+  </div>
+  <button class="btn btn-copper" id="openAddBtn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#1A1204" stroke-width="2.2" stroke-linecap="round"/></svg>
+    פרסום מודעה
+  </button>
+</header>
+
+<section class="hero">
+  <h1>מצאו את הדירה הבאה שלכם</h1>
+  <p>כל השימוש באתר הינו בחינם לחלוטין.</p>
+</section>
+
+<div class="filters">
+  <input type="text" id="searchInput" placeholder="חיפוש לפי כותרת או מיקום…">
+  <select id="priceFilter">
+    <option value="all">כל סוגי המחיר</option>
+    <option value="free">חינם</option>
+    <option value="paid">בתשלום</option>
+    <option value="unspecified">מחיר לא צוין</option>
+  </select>
+  <button class="btn btn-ghost" id="refreshBtn" title="רענון מהגיליון">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 4v5h5M20 20v-5h-5M4.6 15A8 8 0 0 0 19 9M19.4 9A8 8 0 0 0 5 15" stroke="#F5F1E6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    רענון
+  </button>
+</div>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="emptyState" style="display:none;">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M4 21V9l8-6 8 6v12M9 21v-7h6v7" stroke="#B9C5D6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>עדיין אין מודעות פעילות. היו הראשונים לפרסם!</div>
+  </div>
+</main>
+
+<div class="overlay" id="addOverlay">
+  <div class="modal">
+    <button class="modal-close" id="closeAddBtn" aria-label="סגירה">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="#6B7688" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <h2>פרסום מודעה חדשה</h2>
+    <p class="modal-sub">כל השדות המסומנים בכוכבית הם שדות חובה.</p>
+
+    <div class="form-msg" id="formMsg"></div>
+
+    <form id="addForm">
+      <div class="field">
+        <label>כותרת המודעה *</label>
+        <input type="text" id="f-title" placeholder="לדוגמה: דירת 3 חדרים, נקיה ומרווחת" required>
+      </div>
+
+      <div class="field">
+        <label>תיאור</label>
+        <textarea id="f-desc" placeholder="פרטים על הדירה: מספר חדרים, קומה, ריהוט, תאריך כניסה וכו׳"></textarea>
+      </div>
+
+      <div class="field">
+        <label>מיקום</label>
+        <input type="text" id="f-location" placeholder="עיר / שכונה">
+      </div>
+
+      <div class="field">
+        <label>מחיר</label>
+        <div class="price-options">
+          <div class="price-opt active" data-price="unspecified">לא רוצה לציין</div>
+          <div class="price-opt" data-price="free">חינם</div>
+          <div class="price-opt" data-price="paid">בתשלום</div>
+        </div>
+        <input type="text" id="f-price" placeholder="מחיר" style="display:none;" inputmode="numeric">
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label>טלפון</label>
+          <input type="tel" id="f-phone" placeholder="05X-XXXXXXX">
+        </div>
+        <div class="field">
+          <label>אימייל</label>
+          <input type="email" id="f-email" placeholder="name@example.com">
+        </div>
+      </div>
+      <p class="field-hint" style="margin-bottom:16px;">* יש למלא לפחות אחד מהשניים: טלפון או אימייל.</p>
+
+      <div class="field">
+        <label>קישורים לתמונות (עד 5)</label>
+        <div id="imageLinksList"></div>
+        <button type="button" class="btn btn-ghost" id="addImageLinkBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#6B7688" stroke-width="1.8" stroke-linecap="round"/></svg>
+          הוספת קישור לתמונה
+        </button>
+        <p class="field-hint" style="margin-top:10px;">כרגע העלאת תמונות ישירות אינה זמינה, ניתן להדביק קישורים ישירים לתמונות. ייתכן שהעלאה ישירה תתאפשר בעתיד.</p>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelAddBtn" style="color:var(--muted); border-color:#C9C1AC;">ביטול</button>
+        <button type="submit" class="btn btn-copper" id="submitBtn">פרסום המודעה</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzLjRUEpUMoTzlG2r0782vKIHU4jxK0QJDfHRxbpdBeZjOObYbFn752roSjoneiqULJhQ/exec';
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT1XuMjpHfF67iWzHQ0xffwH4IrVbpOBCAmvilCFaJxNAm3kvQkqZJanKIRjLRzfZXUctZZ0WUIyd4i/pub?gid=1368859762&single=true&output=csv';
+const STORAGE_KEY = 'rentalBoard_posterCode';
+const MAX_IMAGES = 5;
+
+let listings = [];
+let myListingIds = [];
+let selectedPriceType = 'unspecified';
+
+// כל שורת קישור: { id, url, status } כאשר status הוא idle | checking | valid | invalid
+let imageLinkRows = [];
+let imageLinkIdSeq = 0;
+let imageLinkTimers = {};
+
+/* ====================== עזרים ====================== */
+function getPosterCode(){
+  return localStorage.getItem(STORAGE_KEY) || '';
+}
+function setPosterCode(code){
+  localStorage.setItem(STORAGE_KEY, code);
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3200);
+}
+function priceLabel(l){
+  if (l.priceType === 'free') return 'חינם';
+  if (l.priceType === 'paid') return l.price ? ('₪' + l.price + ' / חודש') : 'בתשלום';
+  return 'מחיר לא צוין';
+}
+function priceStampClass(l){
+  if (l.priceType === 'free') return 'stamp-free';
+  if (l.priceType === 'paid') return 'stamp-paid';
+  return 'stamp-unspec';
+}
+function formatDate(ts){
+  try{
+    const d = new Date(ts);
+    return d.toLocaleDateString('he-IL', {day:'numeric', month:'short', year:'numeric'});
+  }catch(e){ return ''; }
+}
+function escapeHtml(str){
+  return String(str ?? '').replace(/[&<>"']/g, s => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[s]));
+}
+
+/* ====================== רינדור לוח המודעות ====================== */
+function render(){
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('emptyState');
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+  const priceFilter = document.getElementById('priceFilter').value;
+
+  const filtered = listings.filter(l => {
+    const matchesSearch = !search ||
+      (l.title||'').toLowerCase().includes(search) ||
+      (l.location||'').toLowerCase().includes(search);
+    const matchesPrice = priceFilter === 'all' || l.priceType === priceFilter;
+    return matchesSearch && matchesPrice;
+  });
+
+  grid.innerHTML = '';
+  empty.style.display = filtered.length === 0 ? 'block' : 'none';
+
+  filtered.forEach(l => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const images = (l.images || []).filter(Boolean);
+    let galleryHtml;
+    if (images.length === 0){
+      galleryHtml = `<div class="card-img-placeholder">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M4 21V9l8-6 8 6v12M9 21v-7h6v7" stroke="#A79A78" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>`;
+    } else {
+      const imgsHtml = images.map((url, i) =>
+        `<img class="gallery-img${i===0?' active':''}" src="${escapeHtml(url)}" alt="${escapeHtml(l.title)}">`
+      ).join('');
+      const navHtml = images.length > 1 ? `
+        <button type="button" class="gallery-nav prev" data-dir="-1">‹</button>
+        <button type="button" class="gallery-nav next" data-dir="1">›</button>
+        <div class="gallery-dots">${images.map((_,i)=>`<span class="dot${i===0?' active':''}"></span>`).join('')}</div>
+      ` : '';
+      galleryHtml = `<div class="card-gallery" data-index="0">${imgsHtml}${navHtml}</div>`;
+    }
+
+    const isMine = myListingIds.includes(l.id);
+    const deleteBtn = isMine
+      ? `<div class="card-footer">
+           <button class="btn btn-delete" data-id="${l.id}">
+             <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-8 0v13a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V7" stroke="#A8462F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+             הסרת המודעה
+           </button>
+         </div>`
+      : '';
+
+    const phoneRow = l.contactPhone ? `<div class="card-contact-row">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M6 3h3l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v3a2 2 0 0 1-2 2C10.5 20 4 13.5 4 5a2 2 0 0 1 2-2z" stroke="#16233A" stroke-width="1.3"/></svg>
+        ${escapeHtml(l.contactPhone)}
+      </div>` : '';
+    const emailRow = l.contactEmail ? `<div class="card-contact-row">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5" stroke="#16233A" stroke-width="1.3"/><path d="M4 6.5l8 6.5 8-6.5" stroke="#16233A" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        ${escapeHtml(l.contactEmail)}
+      </div>` : '';
+
+    card.innerHTML = `
+      ${galleryHtml}
+      <div class="card-body">
+        <div class="card-top">
+          <h3 class="card-title">${escapeHtml(l.title)}</h3>
+          <span class="stamp ${priceStampClass(l)}">${priceLabel(l)}</span>
+        </div>
+        ${l.location ? `<div class="card-loc">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12z" stroke="#6B7688" stroke-width="1.5"/><circle cx="12" cy="9" r="2.3" stroke="#6B7688" stroke-width="1.5"/></svg>
+          ${escapeHtml(l.location)}
+        </div>` : ''}
+        ${l.description ? `<p class="card-desc">${escapeHtml(l.description)}</p>` : ''}
+        <div class="card-contact">
+          ${phoneRow}
+          ${emailRow}
+        </div>
+        <div class="card-date">פורסם: ${formatDate(l.timestamp)}</div>
+      </div>
+      ${deleteBtn}
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('.btn-delete').forEach(btn=>{
+    btn.addEventListener('click', ()=>handleDelete(btn.dataset.id));
+  });
+
+  grid.querySelectorAll('.card-gallery').forEach(gal=>{
+    const imgs = gal.querySelectorAll('.gallery-img');
+    const dots = gal.querySelectorAll('.dot');
+    function show(i){
+      imgs.forEach((im,idx)=>im.classList.toggle('active', idx===i));
+      dots.forEach((d,idx)=>d.classList.toggle('active', idx===i));
+      gal.dataset.index = i;
+    }
+    gal.querySelectorAll('.gallery-nav').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const dir = parseInt(btn.dataset.dir, 10);
+        const i = (parseInt(gal.dataset.index, 10) + dir + imgs.length) % imgs.length;
+        show(i);
+      });
+    });
+  });
+}
+
+/* ====================== טעינת נתונים (מהגיליון המפורסם, לא מהסקריפט) ====================== */
+async function loadListings(){
+  try{
+    const res = await fetch(SHEET_CSV_URL + (SHEET_CSV_URL.includes('?') ? '&' : '?') + '_=' + Date.now());
+    const csvText = await res.text();
+    const parsed = Papa.parse(csvText, { header: true, skipEmptyLines: true });
+
+    listings = parsed.data
+      .filter(row => row.ID)
+      .map(row => ({
+        id: row.ID,
+        timestamp: row.Timestamp,
+        title: row.Title,
+        description: row.Description,
+        priceType: row.PriceType,
+        price: row.Price,
+        contactPhone: row.ContactPhone,
+        contactEmail: row.ContactEmail,
+        location: row.Location,
+        images: (row.ImageUrls || '').split('|').filter(Boolean)
+      }))
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    await loadMyListings();
+    render();
+  }catch(err){
+    console.error(err);
+    showToast('שגיאה בטעינת המודעות.');
+  }
+}
+
+async function loadMyListings(){
+  const code = getPosterCode();
+  if (!code){ myListingIds = []; return; }
+  try{
+    const res = await fetch(API_URL, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({action:'myListings', posterCode: code})
+    });
+    const data = await res.json();
+    myListingIds = data.success ? data.ids : [];
+  }catch(err){
+    myListingIds = [];
+  }
+}
+
+/* ====================== מחיקה ====================== */
+async function handleDelete(id){
+  if (!confirm('למחוק את המודעה הזו? הפעולה אינה הפיכה.')) return;
+  const code = getPosterCode();
+  try{
+    const res = await fetch(API_URL, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({action:'delete', id, posterCode: code})
+    });
+    const data = await res.json();
+    if (data.success){
+      showToast('המודעה הוסרה בהצלחה.');
+      listings = listings.filter(l => l.id !== id);
+      myListingIds = myListingIds.filter(mid => mid !== id);
+      render();
+    } else {
+      showToast(data.error || 'שגיאה במחיקת המודעה.');
+    }
+  }catch(err){
+    showToast('שגיאת רשת במחיקת המודעה.');
+  }
+}
+
+/* ====================== מודל הוספה ====================== */
+const overlay = document.getElementById('addOverlay');
+
+document.getElementById('openAddBtn').addEventListener('click', ()=>{
+  overlay.classList.add('open');
+});
+function closeModal(){
+  overlay.classList.remove('open');
+  document.getElementById('addForm').reset();
+  document.getElementById('formMsg').className = 'form-msg';
+  document.getElementById('f-price').style.display = 'none';
+  document.querySelectorAll('.price-opt').forEach(o=>o.classList.remove('active'));
+  document.querySelector('.price-opt[data-price="unspecified"]').classList.add('active');
+  selectedPriceType = 'unspecified';
+  Object.values(imageLinkTimers).forEach(clearTimeout);
+  imageLinkTimers = {};
+  imageLinkRows = [{ id: ++imageLinkIdSeq, url: '', status: 'idle' }];
+  renderImageLinks();
+}
+document.getElementById('closeAddBtn').addEventListener('click', closeModal);
+document.getElementById('cancelAddBtn').addEventListener('click', closeModal);
+overlay.addEventListener('click', (e)=>{ if (e.target === overlay) closeModal(); });
+
+document.querySelectorAll('.price-opt').forEach(opt=>{
+  opt.addEventListener('click', ()=>{
+    document.querySelectorAll('.price-opt').forEach(o=>o.classList.remove('active'));
+    opt.classList.add('active');
+    selectedPriceType = opt.dataset.price;
+    document.getElementById('f-price').style.display = selectedPriceType === 'paid' ? 'block' : 'none';
+  });
+});
+
+/* ===== קישורי תמונות: הזנה + תצוגה מקדימה + בדיקת תקינות ===== */
+function thumbInnerHtml(status){
+  if (status === 'checking'){
+    return '<div class="image-link-spinner"></div>';
+  }
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 21V9l8-6 8 6v12M9 21v-7h6v7" stroke="#A79A78" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function renderImageLinks(){
+  const container = document.getElementById('imageLinksList');
+  container.innerHTML = '';
+  imageLinkRows.forEach(row => {
+    const div = document.createElement('div');
+    div.className = 'image-link-row';
+    div.dataset.rowId = row.id;
+
+    const thumbClass = row.status === 'invalid' ? 'invalid' : (row.status === 'checking' ? 'checking' : '');
+    const thumbContent = row.status === 'valid'
+      ? `<img src="${escapeHtml(row.url)}" alt="">`
+      : thumbInnerHtml(row.status);
+
+    div.innerHTML = `
+      <div class="image-link-thumb ${thumbClass}">${thumbContent}</div>
+      <div class="image-link-main">
+        <input type="text" class="image-link-input" placeholder="https://example.com/photo.jpg" value="${escapeHtml(row.url)}">
+        <div class="image-link-error" style="${row.status === 'invalid' ? '' : 'display:none;'}">
+          הקישור הזה לא נטען כתמונה תקינה. קישורים מ-Google Drive, אלבומי תמונות או עמודי אתר (לא לקובץ התמונה עצמו) בדרך כלל לא עובדים — נסו קישור ישיר לתמונה (למשל מ-imgbb או imgur).
+        </div>
+      </div>
+      <button type="button" class="image-link-remove" aria-label="הסרת קישור">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="#6B7688" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    `;
+    container.appendChild(div);
+  });
+
+  container.querySelectorAll('.image-link-input').forEach((inp, idx) => {
+    const rowId = imageLinkRows[idx].id;
+    inp.addEventListener('input', () => onImageLinkInput(rowId, inp.value));
+  });
+  container.querySelectorAll('.image-link-remove').forEach((btn, idx) => {
+    const rowId = imageLinkRows[idx].id;
+    btn.addEventListener('click', () => {
+      clearTimeout(imageLinkTimers[rowId]);
+      imageLinkRows = imageLinkRows.filter(r => r.id !== rowId);
+      if (imageLinkRows.length === 0){
+        imageLinkRows = [{ id: ++imageLinkIdSeq, url: '', status: 'idle' }];
+      }
+      renderImageLinks();
+    });
+  });
+
+  document.getElementById('addImageLinkBtn').style.display =
+    imageLinkRows.length >= MAX_IMAGES ? 'none' : 'inline-flex';
+}
+
+function onImageLinkInput(rowId, value){
+  const row = imageLinkRows.find(r => r.id === rowId);
+  if (!row) return;
+  row.url = value.trim();
+  row.status = 'idle';
+  updateRowThumb(rowId, row);
+  clearTimeout(imageLinkTimers[rowId]);
+  if (!row.url) return;
+  imageLinkTimers[rowId] = setTimeout(() => checkImageLink(rowId), 600);
+}
+
+function checkImageLink(rowId){
+  const row = imageLinkRows.find(r => r.id === rowId);
+  if (!row || !row.url) return;
+  row.status = 'checking';
+  updateRowThumb(rowId, row);
+
+  const img = new Image();
+  const urlAtCheckTime = row.url;
+  img.onload = () => {
+    if (row.url !== urlAtCheckTime) return; // המשתמש כבר שינה את השדה
+    row.status = 'valid';
+    updateRowThumb(rowId, row);
+  };
+  img.onerror = () => {
+    if (row.url !== urlAtCheckTime) return;
+    row.status = 'invalid';
+    updateRowThumb(rowId, row);
+  };
+  img.src = row.url;
+}
+
+// מעדכן רק את תא התצוגה המקדימה/ההתראה של שורה נתונה, בלי לגעת בשדה הקלט
+// (כדי לא לאבד פוקוס/מיקום סמן בזמן הקלדה)
+function updateRowThumb(rowId, row){
+  const rowEl = document.querySelector(`.image-link-row[data-row-id="${rowId}"]`);
+  if (!rowEl) return;
+  const thumbEl = rowEl.querySelector('.image-link-thumb');
+  const errorEl = rowEl.querySelector('.image-link-error');
+
+  thumbEl.classList.remove('invalid', 'checking');
+  if (row.status === 'valid'){
+    thumbEl.innerHTML = `<img src="${escapeHtml(row.url)}" alt="">`;
+  } else if (row.status === 'checking'){
+    thumbEl.classList.add('checking');
+    thumbEl.innerHTML = thumbInnerHtml('checking');
+  } else if (row.status === 'invalid'){
+    thumbEl.classList.add('invalid');
+    thumbEl.innerHTML = thumbInnerHtml('invalid');
+  } else {
+    thumbEl.innerHTML = thumbInnerHtml('idle');
+  }
+  errorEl.style.display = row.status === 'invalid' ? 'block' : 'none';
+}
+
+document.getElementById('addImageLinkBtn').addEventListener('click', () => {
+  if (imageLinkRows.length >= MAX_IMAGES) return;
+  imageLinkRows.push({ id: ++imageLinkIdSeq, url: '', status: 'idle' });
+  renderImageLinks();
+  const inputs = document.querySelectorAll('.image-link-input');
+  inputs[inputs.length - 1]?.focus();
+});
+
+// אתחול ראשוני
+imageLinkRows = [{ id: ++imageLinkIdSeq, url: '', status: 'idle' }];
+renderImageLinks();
+
+/* ===== שליחת הטופס ===== */
+document.getElementById('addForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const msgEl = document.getElementById('formMsg');
+  const submitBtn = document.getElementById('submitBtn');
+  const title = document.getElementById('f-title').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+
+  if (!title || (!phone && !email)){
+    msgEl.textContent = 'נא למלא כותרת, ולפחות אחד מבין טלפון או אימייל.';
+    msgEl.className = 'form-msg error';
+    return;
+  }
+
+  const imageUrls = imageLinkRows.map(r => r.url.trim()).filter(Boolean).slice(0, MAX_IMAGES);
+
+  const payload = {
+    action: 'add',
+    title,
+    description: document.getElementById('f-desc').value.trim(),
+    location: document.getElementById('f-location').value.trim(),
+    priceType: selectedPriceType,
+    price: document.getElementById('f-price').value.trim(),
+    contactPhone: phone,
+    contactEmail: email,
+    imageUrls,
+    posterCode: getPosterCode()
+  };
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'מפרסם…';
+
+  try{
+    const res = await fetch(API_URL, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success){
+      if (!getPosterCode()) setPosterCode(data.posterCode);
+      msgEl.textContent = 'המודעה פורסמה בהצלחה!';
+      msgEl.className = 'form-msg success';
+      showToast('המודעה פורסמה בהצלחה.');
+      listings.unshift({
+        id: data.id,
+        timestamp: new Date().toISOString(),
+        title: payload.title,
+        description: payload.description,
+        priceType: payload.priceType,
+        price: payload.price,
+        contactPhone: payload.contactPhone,
+        contactEmail: payload.contactEmail,
+        location: payload.location,
+        images: payload.imageUrls
+      });
+      myListingIds.push(data.id);
+      render();
+      setTimeout(closeModal, 900);
+    } else {
+      msgEl.textContent = data.error || 'שגיאה בפרסום המודעה.';
+      msgEl.className = 'form-msg error';
+    }
+  }catch(err){
+    msgEl.textContent = 'שגיאת רשת. ודאו שכתובת ה-API הוגדרה נכון.';
+    msgEl.className = 'form-msg error';
+  }finally{
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'פרסום המודעה';
+  }
+});
+
+/* ===== סינון חי ===== */
+document.getElementById('searchInput').addEventListener('input', render);
+document.getElementById('priceFilter').addEventListener('change', render);
+document.getElementById('refreshBtn').addEventListener('click', () => {
+  showToast('טוען מודעות מהגיליון…');
+  loadListings();
+});
+
+/* ===== התחלה ===== */
+loadListings();
+</script>
+
+</body>
+</html>
