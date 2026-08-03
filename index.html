@@ -36,6 +36,8 @@
     font-family:'Heebo', sans-serif;
     color:var(--ink);
     min-height:100vh;
+    display:flex;
+    flex-direction:column;
   }
   h1,h2,h3,.display{font-family:'Rubik', sans-serif;}
 
@@ -84,7 +86,7 @@
   }
   .filters input::placeholder{color:#7C8CA3;}
 
-  main{max-width:1120px; margin:0 auto; padding:24px 24px 80px;}
+  main{max-width:1120px; width:100%; margin:0 auto; padding:24px 24px 80px; flex:1 0 auto;}
   .grid{
     display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr));
     gap:20px; margin-top:20px;
@@ -223,6 +225,23 @@
   }
   .toast.show{opacity:1; transform:translateY(0);}
 
+  /* ===== באנר פרסומת בתחתית העמוד - אותה תמונה בדיוק במחשב ובמובייל ===== */
+  .ad-footer{
+    max-width:728px;
+    margin:8px auto 32px;
+    padding:0 24px;
+    text-align:center;
+  }
+  .ad-footer a{display:block; line-height:0;}
+  .ad-footer img, .ad-footer video{
+    width:100%;
+    max-width:100%;
+    height:auto;
+    display:block;
+    border-radius:var(--radius);
+    box-shadow:var(--card-shadow);
+  }
+
   @media (max-width:600px){
     .hero h1{font-size:1.6rem;}
     header{padding:14px 16px;}
@@ -276,6 +295,10 @@
     <div>עדיין אין מודעות פעילות. היו הראשונים לפרסם!</div>
   </div>
 </main>
+
+<!-- באנר פרסומת בתחתית העמוד - אותה תמונה במחשב ובמובייל, ראו AD_CONFIG בסקריפט -->
+<!-- main מקבל flex:1 כדי שהבאנר הזה תמיד יוצמד לתחתית המסך גם כשיש מעט תוכן -->
+<div class="ad-footer" id="adFooter" style="display:none;"></div>
 
 <div class="overlay" id="addOverlay">
   <div class="modal">
@@ -351,6 +374,17 @@ const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT1XuMjpH
 const STORAGE_KEY = 'rentalBoard_posterCode';
 const MAX_IMAGES = 5;
 
+/* ============================================================
+   הגדרת באנר הפרסומת - תמונה/גיף/סרטון אחד, מוצג בתחתית העמוד
+   בדיוק אותו דבר במחשב ובמובייל (בתוך זרימת הדף, לא צף).
+   type: 'image' | 'gif' | 'video'. אם mediaUrl ריק - הבאנר לא יוצג כלל.
+   ============================================================ */
+const AD_CONFIG = {
+  type: 'image',
+  mediaUrl: 'https://focused-realty.com/wp-content/uploads/2026/08/fokus-banner-728x90-1.png',
+  linkUrl: 'https://focused-realty.com'
+};
+
 let listings = [];
 let myListingIds = [];
 let selectedPriceType = 'unspecified';
@@ -393,6 +427,34 @@ function escapeHtml(str){
   return String(str ?? '').replace(/[&<>"']/g, s => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   }[s]));
+}
+
+/* ====================== באנרי פרסומת ====================== */
+function buildAdMedia(cfg){
+  if (cfg.type === 'video'){
+    return `<video src="${escapeHtml(cfg.mediaUrl)}" autoplay muted loop playsinline></video>`;
+  }
+  // 'image' וגם 'gif' משתמשים באותה תגית img
+  return `<img src="${escapeHtml(cfg.mediaUrl)}" alt="פרסומת">`;
+}
+function wrapAdLink(cfg, mediaHtml){
+  return cfg.linkUrl
+    ? `<a href="${escapeHtml(cfg.linkUrl)}" target="_blank" rel="noopener noreferrer sponsored">${mediaHtml}</a>`
+    : mediaHtml;
+}
+
+function renderAds(){
+  const el = document.getElementById('adFooter');
+  if (!el) return;
+
+  if (!AD_CONFIG.mediaUrl){
+    el.style.display = 'none';
+    return;
+  }
+
+  const mediaHtml = buildAdMedia(AD_CONFIG);
+  el.innerHTML = wrapAdLink(AD_CONFIG, mediaHtml);
+  el.style.display = 'block';
 }
 
 /* ====================== רינדור לוח המודעות ====================== */
@@ -807,6 +869,7 @@ document.getElementById('refreshBtn').addEventListener('click', () => {
 });
 
 /* ===== התחלה ===== */
+renderAds();
 loadListings();
 </script>
 
